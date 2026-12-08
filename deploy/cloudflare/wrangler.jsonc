@@ -1,0 +1,35 @@
+// PowerStage at https://satishgaurav.com/tool/powerstage: a Worker on that route forwards each request
+// (with the /tool/powerstage prefix taken off) to the PowerStage container built from the repo's Dockerfile.
+// The site's home page stays with the PowerTree Worker.
+//   cd deploy/cloudflare && npx wrangler deploy      (Docker must be running)
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "powerstage",
+  "account_id": "64c454440b95224dd6072b53a71bcd76", // satishgaurav (owns the satishgaurav.com zone)
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-03",
+  "upload_source_maps": true,
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "satishgaurav.com/tool/powerstage", "zone_name": "satishgaurav.com" },
+    { "pattern": "satishgaurav.com/tool/powerstage/*", "zone_name": "satishgaurav.com" }
+  ],
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "PowerStage",
+      "image": "../../Dockerfile",
+      "image_build_context": "../..",
+      "image_vars": { "POWERSTAGE_BASE": "/tool/powerstage/" },
+      "instance_type": "basic",
+      // the server holds no state, but one warm instance is enough for this site
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "POWERSTAGE", "class_name": "PowerStage" }]
+  },
+  "exports": {
+    "PowerStage": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

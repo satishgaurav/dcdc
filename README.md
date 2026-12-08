@@ -33,7 +33,16 @@ Checks: `cd web && vp check && vp test` (format, lint, type-check, unit tests) a
 
 Production: `cd web && vp build`, then `uv run powerstage-web --host 0.0.0.0 --port 8080` serves the API and the
 built UI from one process (`POWERSTAGE_WEB_DIST` points at another build folder; `POWERSTAGE_BASE=/sub/path/` at
-build time serves the UI under a sub-path).
+build time serves the UI under a sub-path). Or as a container (two-stage `Dockerfile`: Node builds the UI, a slim
+Python image runs the server):
+
+```
+docker build -t powerstage .
+docker run -p 8080:8080 powerstage
+```
+
+Hosted at https://satishgaurav.com/tool/powerstage: `deploy/cloudflare` is a Cloudflare Worker that forwards that
+path to this container (`cd deploy/cloudflare && npm ci && npx wrangler deploy`, with Docker running).
 
 ## Presets
 
