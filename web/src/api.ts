@@ -1,3 +1,4 @@
+import { callBrowser, EngineUnavailable } from "./engine";
 import type {
   Analysis,
   Design,
@@ -23,25 +24,54 @@ export class ApiError extends Error {
 /** ``/api/x`` under the path the app is served from (``/`` locally, a sub-path when deployed behind one) */
 const at = (path: string) => import.meta.env.BASE_URL + path.slice(1);
 
+/** The error the server (or the browser engine) gives for a rejected design, from its ``{detail}`` body. */
+function apiError(status: number, body: unknown, fallback: string): ApiError {
+  let detail = fallback;
+  let field: string | null = null;
+  const d = (body as { detail?: unknown } | null)?.detail as
+    | { message?: string; field?: string }
+    | string
+    | undefined;
+  if (typeof d === "string") detail = d;
+  else if (d?.message) {
+    detail = d.message;
+    field = d.field ?? null;
+  } else if (d) detail = JSON.stringify(d);
+  return new ApiError(status, detail, field);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(at(path), init);
   if (!res.ok) {
-    let detail = res.statusText;
-    let field: string | null = null;
+    let body: unknown = null;
     try {
-      const body = (await res.json()) as { detail?: unknown };
-      const d = body.detail as { message?: string; field?: string } | string | undefined;
-      if (typeof d === "string") detail = d;
-      else if (d?.message) {
-        detail = d.message;
-        field = d.field ?? null;
-      } else if (d) detail = JSON.stringify(d);
+      body = await res.json();
     } catch {
       // not JSON - keep the status text
     }
-    throw new ApiError(res.status, detail, field);
+    throw apiError(res.status, body, res.statusText);
   }
   return (await res.json()) as T;
+}
+
+/** A calculation: in the browser when its engine is loaded, otherwise (or if it fails) on the server. */
+async function compute<T>(
+  op: string,
+  path: string,
+  body: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const local = callBrowser(op, body, signal);
+  if (local) {
+    try {
+      const out = await local;
+      if (out.status === 200) return out.body as T;
+      throw apiError(out.status, out.body, "cannot analyse this design");
+    } catch (err) {
+      if (!(err instanceof EngineUnavailable)) throw err;
+    }
+  }
+  return request<T>(path, json(body, signal));
 }
 
 const json = (body: unknown, signal?: AbortSignal): RequestInit => ({
@@ -55,11 +85,12 @@ export const api = {
   presets: () => request<PresetSummary[]>("/api/presets"),
   meta: () => request<Meta>("/api/meta"),
   library: () => request<Library>("/api/library"),
-  analyze: (d: Design, signal?: AbortSignal) => request<Analysis>("/api/analyze", json(d, signal)),
+  analyze: (d: Design, signal?: AbortSignal) =>
+    compute<Analysis>("analyze", "/api/analyze", d, signal),
   sweep: (
     body: { design: Design; key: string; start: number; stop: number; n: number; log: boolean },
     signal?: AbortSignal,
-  ) => request<SweepResult>("/api/sweep", json(body, signal)),
+  ) => compute<SweepResult>("sweep", "/api/sweep", body, signal),
   monteCarlo: (body: { design: Design; n: number; seed: number }, signal?: AbortSignal) =>
-    request<McResult>("/api/montecarlo", json(body, signal)),
+    compute<McResult>("montecarlo", "/api/montecarlo", body, signal),
 };

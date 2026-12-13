@@ -382,3 +382,38 @@ def test_no_input_value_crashes_the_engine(pid):
                 json.dumps(analyze({"preset": pid, "params": {k: v}}), allow_nan=False)
             except InputError:
                 pass
+
+
+def test_browser_engine_matches_the_server():
+    """The browser runs service.call_json on the same package: same results, same 422s, as the HTTP API."""
+    from powerstage import service
+
+    client = TestClient(create_app(web_dist=None))
+    cases = [
+        ("analyze", "/api/analyze", {"preset": "tps55340", "params": {"fsw": 700}}),
+        ("analyze", "/api/analyze", {"preset": "lm61460", "params": {"vout": -3}}),
+        ("analyze", "/api/analyze", {"preset": "no_such_part", "params": {}}),
+        ("sweep", "/api/sweep",
+         {"design": {"preset": "explore_buck", "params": {}}, "key": "fsw", "start": 200, "stop": 1000, "n": 7}),
+        ("montecarlo", "/api/montecarlo", {"design": {"preset": "tps7h4003", "params": {}}, "n": 20, "seed": 3}),
+    ]
+    for op, path, body in cases:
+        local = json.loads(service.call_json(op, json.dumps(body)))
+        res = client.post(path, json=body)
+        assert local["status"] == res.status_code, (op, body)
+        assert local["body"] == res.json(), (op, body)
+
+
+def test_engine_bundle_holds_the_engine_only():
+    import io
+    import zipfile
+
+    client = TestClient(create_app(web_dist=None))
+    info = client.get("/api/engine").json()
+    res = client.get(info["bundle"].removeprefix("api/").join(["/api/", ""]))
+    assert res.status_code == 200 and "immutable" in res.headers["cache-control"]
+    names = zipfile.ZipFile(io.BytesIO(res.content)).namelist()
+    assert "powerstage/service.py" in names and "powerstage/presets/lm61460.json" in names
+    # nothing that needs FastAPI or a terminal
+    assert not any(n.startswith("powerstage/server/") or n.endswith(("cli.py", "launcher.py")) for n in names)
+    assert client.get("/api/engine.zip", headers={"If-None-Match": res.headers["etag"]}).status_code == 304

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { startBrowserEngine } from "./engine";
 import "./index.css";
 import { useDesign } from "./store";
 
@@ -20,3 +21,7 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// once the first screen is up, load the engine into the browser so later edits need no round trip
+const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 300));
+idle(() => startBrowserEngine(import.meta.env.BASE_URL));

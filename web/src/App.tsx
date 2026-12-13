@@ -9,6 +9,7 @@ import { Rail } from "./components/Rail";
 import { SchematicPanel } from "./components/Schematic";
 import { MonteCarloPanel, SweepPanel } from "./components/StudyPanels";
 import { BomPanel, ChecksPanel, PresetNotes } from "./components/Summary";
+import { useEngineMode } from "./engine";
 import { useAnalysis, usePresets, useResolvedTheme } from "./hooks";
 import { useDesign, useView } from "./store";
 
@@ -20,6 +21,7 @@ export default function App() {
   const edits = useDesign((s) => s.edits[s.preset]);
   const analysis = useAnalysis();
   const reset = useDesign((s) => s.reset);
+  const engine = useEngineMode();
   const err = analysis.error as Error | null;
   const badField = err instanceof ApiError ? err.field : null;
   // with no result to show (e.g. a bad value saved before a reload), lay the steps out from the preset's
@@ -105,9 +107,14 @@ export default function App() {
             <SchematicPanel r={r} />
             <BomPanel r={r} />
             <p className="text-xs text-muted">
-              PowerStage {__APP_VERSION__}. Loop models are first-order approximations of the
-              datasheet models; efficiency and thermal results are estimates. Verify the design on
-              hardware.
+              PowerStage {__APP_VERSION__}.{" "}
+              {engine === "browser"
+                ? "Calculating in your browser."
+                : engine === "loading"
+                  ? "Calculating on the server while the engine loads into your browser."
+                  : "Calculating on the server."}{" "}
+              Loop models are first-order approximations of the datasheet models; efficiency and
+              thermal results are estimates. Verify the design on hardware.
             </p>
           </div>
         </main>
