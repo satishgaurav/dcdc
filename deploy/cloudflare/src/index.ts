@@ -72,34 +72,23 @@ export class PowerStage extends DurableObject<Env> {
   }
 }
 
-// browsers revalidate everything but hashed build files (the zone's Browser Cache TTL would otherwise stretch a
-// short max-age to hours, and a stale page would ask for build files the new deploy no longer has)
-const REVALIDATE = "no-cache";
-
-/** How long the edge keeps a GET response, and what the browser is told, by path (after the prefix). */
-function cachePolicy(path: string): { edge: string; browser: string } | null {
-  // hashed build files never change under the same name
-  if (path.startsWith("/assets/")) {
+/** The edge cache entry for a GET the container answers, or null to always ask the container. */
+function cacheRule(url: URL, path: string, version: string): { key: string; edge: string; browser: string; type: string } | null {
+  // the engine package for the browser: its URL carries its content hash, so it is the same file forever
+  if (path === "/api/engine.zip" && url.searchParams.has("h")) {
     const immutable = "public, max-age=31536000, immutable";
-    return { edge: immutable, browser: immutable };
+    return { key: url.href, edge: immutable, browser: immutable, type: "application/zip" };
   }
-  // data that only changes with a deploy (the edge key carries the deploy's version)
-  if (
-    path === "/api/presets" ||
-    path === "/api/library" ||
-    path === "/api/meta" ||
-    path === "/api/about" ||
-    path === "/api/engine"
-  )
-    return { edge: "public, max-age=86400", browser: REVALIDATE };
-  // the engine package for the browser; its URL carries its hash, so browsers may keep it for good
-  if (path === "/api/engine.zip") {
-    const immutable = "public, max-age=31536000, immutable";
-    return { edge: immutable, browser: immutable };
-  }
-  if (path === "/favicon.svg") return { edge: "public, max-age=86400", browser: REVALIDATE };
-  // the page itself
-  if (path === "/" || path === "/index.html") return { edge: "public, max-age=86400", browser: REVALIDATE };
+  // data that only changes with a deploy. Kept briefly: just after a deploy the old container may still be
+  // the one answering, and its answer must not outlive the rollout. Browsers revalidate (the zone's Browser
+  // Cache TTL would otherwise stretch a short max-age to hours).
+  if (["/api/presets", "/api/library", "/api/meta", "/api/about", "/api/engine"].includes(path))
+    return {
+      key: `${url.origin}${url.pathname}?v=${version}`,
+      edge: "public, max-age=300",
+      browser: "no-cache",
+      type: "application/json",
+    };
   return null;
 }
 
@@ -119,17 +108,15 @@ export default {
     }
     if (!url.pathname.startsWith(PREFIX + "/")) return new Response("Not found", { status: 404 });
 
+    // the UI's files are static assets and never get here: this is the API
     const path = url.pathname.slice(PREFIX.length);
-    const policy = request.method === "GET" ? cachePolicy(path) : null;
-    // the page ignores its query (?preset= is read in the browser), so every variant shares one entry
-    const key = policy
-      ? new Request(`${url.origin}${url.pathname}?v=${env.CF_VERSION_METADATA.id}`, {
-          headers: { "Accept-Encoding": request.headers.get("Accept-Encoding") ?? "" },
-        })
+    const rule = request.method === "GET" ? cacheRule(url, path, env.CF_VERSION_METADATA.id) : null;
+    const key = rule
+      ? new Request(rule.key, { headers: { "Accept-Encoding": request.headers.get("Accept-Encoding") ?? "" } })
       : null;
-    if (key) {
+    if (rule && key) {
       const hit = await caches.default.match(key);
-      if (hit) return withCacheControl(hit, policy!.browser);
+      if (hit) return withCacheControl(hit, rule.browser);
     }
 
     url.pathname = path;
@@ -143,10 +130,11 @@ export default {
         headers: { "Retry-After": "5" },
       });
     }
-    if (key && policy && res.ok) {
-      const stored = withCacheControl(res, policy.edge);
+    // only what the route is meant to return (not, say, the old container's page for a route it lacks)
+    if (rule && key && res.ok && (res.headers.get("Content-Type") ?? "").startsWith(rule.type)) {
+      const stored = withCacheControl(res, rule.edge);
       ctx.waitUntil(caches.default.put(key, stored.clone()));
-      return withCacheControl(stored, policy.browser);
+      return withCacheControl(stored, rule.browser);
     }
     return res;
   },

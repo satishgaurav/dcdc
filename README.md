@@ -47,7 +47,9 @@ docker run -p 8080:8080 powerstage
 ```
 
 Hosted at https://satishgaurav.com/tool/powerstage: `deploy/cloudflare` is a Cloudflare Worker that forwards that
-path to this container (`cd deploy/cloudflare && npm ci && npx wrangler deploy`, with Docker running).
+path to this container for the API (`cd deploy/cloudflare && npm ci && npx wrangler deploy`, with Docker
+running and pnpm installed). The UI is built into Workers Static Assets by the same command, so the page and its
+files deploy together; in the browser, the engine then runs locally (Pyodide).
 
 ## Presets
 

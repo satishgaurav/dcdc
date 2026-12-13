@@ -15,6 +15,14 @@
     { "pattern": "satishgaurav.com/tool/powerstage/*", "zone_name": "satishgaurav.com" }
   ],
   "observability": { "enabled": true },
+  // the UI is static files at the edge, deployed together with this Worker (so the page and its build files
+  // always match); the Worker only sees what is not a file: the API, forwarded to the container
+  "build": { "command": "./build-ui.sh" },
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
   // the deploy's version id keys the edge cache, so a new deploy never serves the previous one's files
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "containers": [
