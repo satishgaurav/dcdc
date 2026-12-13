@@ -15,6 +15,8 @@
     { "pattern": "satishgaurav.com/tool/powerstage/*", "zone_name": "satishgaurav.com" }
   ],
   "observability": { "enabled": true },
+  // the deploy's version id keys the edge cache, so a new deploy never serves the previous one's files
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "containers": [
     {
       "class_name": "PowerStage",
