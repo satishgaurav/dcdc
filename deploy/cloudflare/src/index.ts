@@ -84,8 +84,19 @@ function cachePolicy(path: string): { edge: string; browser: string } | null {
     return { edge: immutable, browser: immutable };
   }
   // data that only changes with a deploy (the edge key carries the deploy's version)
-  if (path === "/api/presets" || path === "/api/library" || path === "/api/meta" || path === "/api/about")
+  if (
+    path === "/api/presets" ||
+    path === "/api/library" ||
+    path === "/api/meta" ||
+    path === "/api/about" ||
+    path === "/api/engine"
+  )
     return { edge: "public, max-age=86400", browser: REVALIDATE };
+  // the engine package for the browser; its URL carries its hash, so browsers may keep it for good
+  if (path === "/api/engine.zip") {
+    const immutable = "public, max-age=31536000, immutable";
+    return { edge: immutable, browser: immutable };
+  }
   if (path === "/favicon.svg") return { edge: "public, max-age=86400", browser: REVALIDATE };
   // the page itself
   if (path === "/" || path === "/index.html") return { edge: "public, max-age=86400", browser: REVALIDATE };
