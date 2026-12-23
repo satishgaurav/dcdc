@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from powerstage import control, dynamics, eseries
-from powerstage.analysis import analyze, rt_to_fsw
-from powerstage.presets import defaults, preset, presets
-from powerstage.server.app import create_app
-from powerstage.studies import monte_carlo, sweep
+from dcdc import control, dynamics, eseries
+from dcdc.analysis import analyze, rt_to_fsw
+from dcdc.presets import defaults, preset, presets
+from dcdc.server.app import create_app
+from dcdc.studies import monte_carlo, sweep
 
 
 def row(res: dict, label_start: str) -> dict:
@@ -79,7 +79,7 @@ def test_lm61460_calculator_values():
 
 def test_lm61460_thermal_matches_datasheet_curves():
     """Max ambient at full load against datasheet Fig. 32 (400 kHz) and Fig. 33 (2.1 MHz), VOUT 5 V, 25 °C/W."""
-    from powerstage.analysis import losses
+    from dcdc.analysis import losses
     p = defaults("lm61460")
     # points read off the two figures: (VIN, fsw, IOUT, max ambient °C)
     pts = [(13.5, 400e3, 5, 110), (13.5, 400e3, 6, 94.5), (24, 400e3, 6, 93), (24, 400e3, 4.5, 114.5),
@@ -130,7 +130,7 @@ def test_rt_models_invert():
         feat = preset(pid)["features"]
         if feat["rt"]["model"] in ("direct", "fixed"):
             continue
-        from powerstage.analysis import fsw_to_rt
+        from dcdc.analysis import fsw_to_rt
         assert rt_to_fsw(feat, fsw_to_rt(feat, 450e3)) == pytest.approx(450e3)
 
 
@@ -178,7 +178,7 @@ def test_sweep_and_monte_carlo():
 # -- electrothermal: R_DS(on) follows T_J ---------------------------------------------------------------
 
 def test_rds_line_and_tj_solve():
-    from powerstage import topology as tp
+    from dcdc import topology as tp
     p = defaults("lm61460")
     assert tp.rds(p, "hs", 25) == pytest.approx(0.041)
     assert tp.rds(p, "hs", 150) == pytest.approx(0.082)
@@ -193,7 +193,7 @@ def test_rds_line_and_tj_solve():
 def test_generic_model_is_workbook_plus_ridley_pole():
     """The generic current-mode model with the LM61460 internal network matches TI's workbook model except for
     Ridley's modulator-pole correction, which the workbook leaves out."""
-    from powerstage.control import pcm
+    from dcdc.control import pcm
     p = defaults("lm61460")
     feat = {**preset("lm61460")["features"], "comp": "internal", "slope_internal": True}
     fsw = rt_to_fsw(feat, p["rt"])
@@ -211,8 +211,8 @@ def test_generic_model_is_workbook_plus_ridley_pole():
 # -- boost: TPS55340 datasheet example (SLVSBD4 section 8.2.1) ---------------------------------------------
 
 def test_tps55340_datasheet_example():
-    from powerstage import topology as tp
-    from powerstage.analysis import fsw_to_rt
+    from dcdc import topology as tp
+    from dcdc.analysis import fsw_to_rt
     feat = preset("tps55340")["features"]
     res = analyze({"preset": "tps55340"})
     p = res["params"]
@@ -238,7 +238,7 @@ def test_tps55340_datasheet_example():
 
 
 def test_tps55340_efficiency_matches_figure_8_3():
-    from powerstage import topology as tp
+    from dcdc import topology as tp
     p, feat = defaults("tps55340"), preset("tps55340")["features"]
     fsw = rt_to_fsw(feat, p["rt"])
     for vin, io, ref in [(5, 0.4, 91.5), (5, 0.8, 87), (12, 0.4, 95.6), (12, 1.2, 95.7), (12, 2.0, 95.0)]:
@@ -247,7 +247,7 @@ def test_tps55340_efficiency_matches_figure_8_3():
 
 
 def test_tps7h4003_efficiency_matches_figures_6_18_and_6_25():
-    from powerstage import topology as tp
+    from dcdc import topology as tp
     base = defaults("tps7h4003")
     for fsw, L, dcr, pts in [(100e3, 10, 6.8, [(2, 93), (10, 84), (18, 73)]),
                              (500e3, 1, 0.93, [(2, 86.5), (10, 80), (18, 71.5)])]:
@@ -260,7 +260,7 @@ def test_tps7h4003_efficiency_matches_figures_6_18_and_6_25():
 # -- inverting buck-boost ----------------------------------------------------------------------------------
 
 def test_inverting_buck_boost():
-    from powerstage import topology as tp
+    from dcdc import topology as tp
     res = analyze({"preset": "lm61460_ibb"})
     p, feat = res["params"], preset("lm61460_ibb")["features"]
     assert tp.duty("ibb", p, feat, 12) == pytest.approx(5 / 17)
@@ -277,7 +277,7 @@ def test_inverting_buck_boost():
 # -- parts library -----------------------------------------------------------------------------------------
 
 def test_library_entries_carry_values_and_sources():
-    from powerstage.library import load
+    from dcdc.library import load
     lib = load()
     assert len(lib["inductors"]) >= 60 and len(lib["capacitors"]) >= 400
     for p in lib["inductors"]:
@@ -307,8 +307,8 @@ def test_topology_explorer_without_an_ic(topo):
 
 
 def test_explorer_slope_compensation_sets_the_sampling_q():
-    from powerstage.control import pcm
-    from powerstage.presets import defaults
+    from dcdc.control import pcm
+    from dcdc.presets import defaults
     p, feat = defaults("explore_buck"), preset("explore_buck")["features"]
     # k = 0.5 of the down-slope: m_c = 1 + 0.5 · m2/m1 = 1 + 0.5 · D/(1 − D) for a buck
     m = pcm.params(p, feat, "buck", 12, 500e3)
@@ -345,7 +345,7 @@ def test_tps62840_family():
 
 
 def test_tps62840_forced_pwm_efficiency_matches_figure_24():
-    from powerstage import topology as tp
+    from dcdc import topology as tp
     p = defaults("tps62840")
     for vout, io, ref in [(1.8, 0.1, 91.5), (1.8, 0.3, 90), (1.8, 0.7, 82), (3.3, 0.1, 96.5), (3.3, 0.7, 88),
                           (1.2, 0.1, 89), (1.2, 0.7, 78), (0.8, 0.1, 86), (0.8, 0.7, 73)]:
@@ -362,7 +362,7 @@ def test_fixed_frequency_buck_has_no_duty_rows_from_other_topologies():
 # -- invalid inputs are named, never a crash ---------------------------------------------------------------
 
 def test_bad_inputs_name_the_field():
-    from powerstage.analysis import InputError
+    from dcdc.analysis import InputError
     with pytest.raises(InputError) as e:
         analyze({"preset": "lm61460", "params": {"iout": 0}})
     assert e.value.key == "iout" and "above 0" in str(e.value)
@@ -373,7 +373,7 @@ def test_bad_inputs_name_the_field():
 
 @pytest.mark.parametrize("pid", sorted(presets()))
 def test_no_input_value_crashes_the_engine(pid):
-    from powerstage.analysis import InputError
+    from dcdc.analysis import InputError
     keys = ["iout", "vout", "L", "Lder", "vinMin", "vinMax", "fsw", "coCer", "rt", "r3", "c1", "rfbb", "kind",
             "etaEst", "esr", "dcr", "cin", "cff", "css", "rsc", "fco", "seK", "coCerDer", "rthja", "tsw"]
     for k in keys:
@@ -386,7 +386,7 @@ def test_no_input_value_crashes_the_engine(pid):
 
 def test_browser_engine_matches_the_server():
     """The browser runs service.call_json on the same package: same results, same 422s, as the HTTP API."""
-    from powerstage import service
+    from dcdc import service
 
     client = TestClient(create_app(web_dist=None))
     cases = [
@@ -413,7 +413,7 @@ def test_engine_bundle_holds_the_engine_only():
     res = client.get(info["bundle"].removeprefix("api/").join(["/api/", ""]))
     assert res.status_code == 200 and "immutable" in res.headers["cache-control"]
     names = zipfile.ZipFile(io.BytesIO(res.content)).namelist()
-    assert "powerstage/service.py" in names and "powerstage/presets/lm61460.json" in names
+    assert "dcdc/service.py" in names and "dcdc/presets/lm61460.json" in names
     # nothing that needs FastAPI or a terminal
-    assert not any(n.startswith("powerstage/server/") or n.endswith(("cli.py", "launcher.py")) for n in names)
+    assert not any(n.startswith("dcdc/server/") or n.endswith(("cli.py", "launcher.py")) for n in names)
     assert client.get("/api/engine.zip", headers={"If-None-Match": res.headers["etag"]}).status_code == 304

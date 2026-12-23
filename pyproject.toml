@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "powerstage"
+name = "dcdc"
 version = "0.1.0"
 description = "Switching-converter design calculator: component sizing, loop stability, transient, losses and thermal"
 readme = "README.md"
@@ -17,9 +17,9 @@ dependencies = [
 ]
 
 [project.scripts]
-powerstage = "powerstage.launcher:main"
-powerstage-cli = "powerstage.cli:main"
-powerstage-web = "powerstage.server.app:main"
+dcdc = "dcdc.launcher:main"
+dcdc-cli = "dcdc.cli:main"
+dcdc-web = "dcdc.server.app:main"
 
 [dependency-groups]
 dev = [
@@ -28,10 +28,10 @@ dev = [
 ]
 
 [tool.hatch.build.targets.sdist]  # the Python package only: not the web app or its node_modules
-include = ["/src/powerstage", "/tests", "/README.md", "/LICENSE"]
+include = ["/src/dcdc", "/tests", "/README.md", "/LICENSE"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/powerstage"]
+packages = ["src/dcdc"]
 
 [tool.pytest.ini_options]
 addopts = "--basetemp=.pytest_tmp"

@@ -1,4 +1,4 @@
-"""Headless design check:  powerstage-cli [design.json] [--preset ID] [--set key=value ...]
+"""Headless design check:  dcdc-cli [design.json] [--preset ID] [--set key=value ...]
 
 Prints the checks, the key results and the bill of materials. A design file is the JSON the web app saves:
 {"preset": "lm61460", "params": {...}}.

@@ -1,4 +1,4 @@
-// The PowerStage engine in the browser: Pyodide (CPython on WebAssembly) with numpy, running the same Python
+// The dcdc engine in the browser: Pyodide (CPython on WebAssembly) with numpy, running the same Python
 // package the server runs (fetched from the server as a zip). See engine.ts for the protocol.
 
 /** Pinned Pyodide release; its numpy wheel comes from the same CDN folder. */
@@ -42,7 +42,7 @@ async function init(bundle: string): Promise<void> {
     }),
   ]);
   py.unpackArchive(new Uint8Array(zip), "zip", { extractDir: "/engine" });
-  py.runPython("import sys; sys.path.insert(0, '/engine'); import powerstage.service as _svc");
+  py.runPython("import sys; sys.path.insert(0, '/engine'); import dcdc.service as _svc");
   callJson = py.runPython("_svc.call_json") as (op: string, body: string) => string;
   // warm up (imports, first-call caches) so the first real edit is as quick as the rest
   callJson("analyze", JSON.stringify({ preset: "explore_buck", params: {} }));

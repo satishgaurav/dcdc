@@ -5,7 +5,7 @@
   "title": "LM61460 as an inverting buck-boost (negative output)",
   "topology": "ibb",
   "control": "pcm",
-  "source": "LM61460 datasheet and TI's LM61460 Design Tool constants; example design by PowerStage (not from a TI document)",
+  "source": "LM61460 datasheet and TI's LM61460 Design Tool constants; example design by dcdc (not from a TI document)",
   "notes": [
     "The IC's GND pin connects to −VOUT, so the IC sees VIN + |VOUT| and its current limit covers the inductor current I_OUT + I_IN.",
     "Loop: current-mode inverting buck-boost power stage (right-half-plane zero) with the LM61460's internal compensation network from TI's workbook (gm 10 µS, RC 0.9 MΩ, CC 18 pF, CP 0.3 pF, internal poles).",

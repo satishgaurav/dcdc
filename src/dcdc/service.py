@@ -76,7 +76,7 @@ def call_json(op: str, body_json: str) -> str:
 
 @lru_cache(maxsize=1)
 def engine_bundle() -> tuple[bytes, str]:
-    """The engine as a zip (``powerstage/...``, no server or CLI) for the browser, and its content hash."""
+    """The engine as a zip (``dcdc/...``, no server or CLI) for the browser, and its content hash."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for path in sorted(PACKAGE_DIR.rglob("*")):
@@ -85,7 +85,7 @@ def engine_bundle() -> tuple[bytes, str]:
                 continue
             if path.suffix not in {".py", ".json"}:
                 continue
-            info = zipfile.ZipInfo(str(Path("powerstage") / rel), date_time=(2020, 1, 1, 0, 0, 0))
+            info = zipfile.ZipInfo(str(Path("dcdc") / rel), date_time=(2020, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             zf.writestr(info, path.read_bytes())
     data = buf.getvalue()

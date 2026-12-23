@@ -1,6 +1,6 @@
-"""Start PowerStage in the browser:  powerstage
+"""Start dcdc in the browser:  dcdc
 
-Uses the PowerStage server already running on the port, or starts one in the background, then opens the web app.
+Uses the dcdc server already running on the port, or starts one in the background, then opens the web app.
 """
 from __future__ import annotations
 
@@ -34,13 +34,13 @@ def server_running(base: str) -> bool:
 
 
 def start_server(host: str, port: int, base: str) -> bool:
-    """Start ``powerstage-web`` detached (it outlives this command) and wait until it answers."""
+    """Start ``dcdc-web`` detached (it outlives this command) and wait until it answers."""
     kw: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     if os.name == "nt":
         kw["creationflags"] = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     else:
         kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, "-m", "powerstage.server.app", "--host", host, "--port", str(port)], **kw)
+    subprocess.Popen([sys.executable, "-m", "dcdc.server.app", "--host", host, "--port", str(port)], **kw)
     for _ in range(100):
         if server_running(base):
             return True
@@ -56,11 +56,11 @@ def main(argv: list[str] | None = None) -> int:
     ns = ap.parse_args(argv)
     base = f"http://{ns.host}:{ns.port}"
     if not server_running(base) and not start_server(ns.host, ns.port, base):
-        print(f"error: the PowerStage server did not start on {base} (is the port taken?)", file=sys.stderr)
+        print(f"error: the dcdc server did not start on {base} (is the port taken?)", file=sys.stderr)
         return 1
     if b"<html" not in (_get(base + "/", 5) or b"").lower():
         print(f"warning: {base} serves no web UI - build it first:  cd web && vp build", file=sys.stderr)
-    print(f"PowerStage: {base}/")
+    print(f"dcdc: {base}/")
     if not ns.no_browser:
         webbrowser.open(base + "/")
     return 0

@@ -1,6 +1,6 @@
 """Parts library: inductors and capacitors with datasheet values, each entry naming its source.
 
-Built-in parts live in library/*.json next to this file. Set POWERSTAGE_LIBRARY_DIR to a folder of your own
+Built-in parts live in library/*.json next to this file. Set DCDC_LIBRARY_DIR to a folder of your own
 inductors.json / capacitors.json (same fields) to add parts; they are listed after the built-in ones.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ def _read(folder: Path, name: str, origin: str) -> list[dict]:
 def load() -> dict[str, list[dict]]:
     out = {"inductors": _read(BUILTIN, "inductors.json", "built-in"),
            "capacitors": _read(BUILTIN, "capacitors.json", "built-in")}
-    extra = os.environ.get("POWERSTAGE_LIBRARY_DIR")
+    extra = os.environ.get("DCDC_LIBRARY_DIR")
     if extra:
         for kind in out:
             out[kind] += _read(Path(extra), f"{kind}.json", "user")
