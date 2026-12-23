@@ -69,7 +69,7 @@ export function InductorPicker({ r }: { r: Analysis }) {
       {rows.length === 0 ? (
         <p className="m-0 text-[12.5px] text-muted">
           No library part meets all three. Relax the ripple ratio or add parts with
-          POWERSTAGE_LIBRARY_DIR.
+          DCDC_LIBRARY_DIR.
         </p>
       ) : (
         <table className="w-full border-collapse text-[12.5px]">
@@ -159,7 +159,7 @@ export function CapacitorPicker({ r }: { r: Analysis }) {
         Rated at least 1.2 × V<sub>OUT</sub>; quantity covers {fmt(n.coReq, 1)} µF effective and{" "}
         {fmt(n.coutRms, 2)} A rms ripple. Sorted by part count, then bank ESR. Polymer parts are
         KEMET T520 (ESR at 100 kHz, ripple at 45 °C); ceramics are the few with DC-bias data from TI
-        examples. Add your own parts with POWERSTAGE_LIBRARY_DIR.
+        examples. Add your own parts with DCDC_LIBRARY_DIR.
       </p>
       <table className="w-full border-collapse text-[12.5px]">
         <thead>

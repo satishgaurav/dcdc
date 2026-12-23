@@ -1,17 +1,19 @@
 import { DurableObject } from "cloudflare:workers";
 
 interface Env {
-  POWERSTAGE: DurableObjectNamespace<PowerStage>;
+  DCDC: DurableObjectNamespace<Dcdc>;
   CF_VERSION_METADATA: WorkerVersionMetadata;
 }
 
-const PREFIX = "/tool/powerstage";
+const PREFIX = "/dcdc";
+// where the app lived as PowerStage: old links and bookmarks are sent to the same page under PREFIX
+const OLD_PREFIX = "/tool/powerstage";
 const PORT = 8080;
 // stop the container after an idle hour; the next visit starts it again (a few seconds)
 const INACTIVITY_TIMEOUT_MS = 60 * 60 * 1000;
 
-/** The PowerStage container (the repo's Dockerfile): FastAPI serving the API and the built UI on :8080. */
-export class PowerStage extends DurableObject<Env> {
+/** The dcdc container (the repo's Dockerfile): FastAPI serving the API and the built UI on :8080. */
+export class Dcdc extends DurableObject<Env> {
   private starting: Promise<void> | undefined;
   // set once the container answered its health check; requests then go straight through
   private ready = false;
@@ -68,7 +70,7 @@ export class PowerStage extends DurableObject<Env> {
         await scheduler.wait(200);
       }
     }
-    throw new Error(`PowerStage did not come up on port ${PORT}`, { cause: lastError });
+    throw new Error(`dcdc did not come up on port ${PORT}`, { cause: lastError });
   }
 }
 
@@ -101,7 +103,11 @@ function withCacheControl(res: Response, value: string): Response {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
-    // the UI loads its assets and API relative to /tool/powerstage/, so the bare path needs the slash
+    if (url.pathname === OLD_PREFIX || url.pathname.startsWith(OLD_PREFIX + "/")) {
+      url.pathname = PREFIX + (url.pathname.slice(OLD_PREFIX.length) || "/");
+      return Response.redirect(url.toString(), 308);
+    }
+    // the UI loads its assets and API relative to /dcdc/, so the bare path needs the slash
     if (url.pathname === PREFIX) {
       url.pathname = PREFIX + "/";
       return Response.redirect(url.toString(), 301);
@@ -122,10 +128,10 @@ export default {
     url.pathname = path;
     let res: Response;
     try {
-      res = await env.POWERSTAGE.getByName("main").fetch(new Request(url, request));
+      res = await env.DCDC.getByName("main").fetch(new Request(url, request));
     } catch (error) {
       console.error("container request failed", error);
-      return new Response("PowerStage is starting up - please reload in a few seconds.", {
+      return new Response("dcdc is starting up - please reload in a few seconds.", {
         status: 503,
         headers: { "Retry-After": "5" },
       });

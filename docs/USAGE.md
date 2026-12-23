@@ -1,10 +1,10 @@
-# Using PowerStage
+# Using dcdc
 
-This guide walks through installing PowerStage, designing a converter in the browser, checking a design from the
+This guide walks through installing dcdc, designing a converter in the browser, checking a design from the
 command line, and adding your own parts and devices. See the [README](../README.md) for the engine's internals,
 validation and limits.
 
-**Just want to try it?** Open the hosted version at https://satishgaurav.com/tool/powerstage/. It's the same
+**Just want to try it?** Open the hosted version at https://satishgaurav.com/dcdc/. It's the same
 app with nothing to install. Install it locally (below) to use the CLI, add your own parts or work offline.
 
 ## 1. Install
@@ -22,7 +22,7 @@ cd web && vp install && vp build && cd ..  # build the web UI (once, and after U
 ## 2. Start the app
 
 ```
-uv run powerstage
+uv run dcdc
 ```
 
 This starts the server on `http://127.0.0.1:8766` in the background (or reuses one already running there) and
@@ -101,23 +101,23 @@ bottom:
 
 ## 4. Check designs from the command line
 
-`powerstage-cli` runs the same engine without the browser. It prints the key results, every check and the BOM.
+`dcdc-cli` runs the same engine without the browser. It prints the key results, every check and the BOM.
 
 ```
-uv run powerstage-cli --preset lm61460                         # the preset's example design
-uv run powerstage-cli my-design.json                           # a design saved from the web app
-uv run powerstage-cli my-design.json --set fsw=600 --set rt=133   # override inputs
-uv run powerstage-cli --preset tps55340 --json > result.json   # the full result as JSON
+uv run dcdc-cli --preset lm61460                         # the preset's example design
+uv run dcdc-cli my-design.json                           # a design saved from the web app
+uv run dcdc-cli my-design.json --set fsw=600 --set rt=133   # override inputs
+uv run dcdc-cli --preset tps55340 --json > result.json   # the full result as JSON
 ```
 
 The exit code is `1` if any check fails and `0` otherwise, so the CLI can gate a design file in CI:
 
 ```
-uv run powerstage-cli hardware/buck-5v.json || echo "design no longer passes"
+uv run dcdc-cli hardware/buck-5v.json || echo "design no longer passes"
 ```
 
 `--set` keys are the input names shown in the design file (`vinMin`, `vinMax`, `vout`, `iout`, `fsw`, `L`,
-`coCer`, `esr`, `rthja`, …). Run `uv run powerstage-cli --help` for the list of presets.
+`coCer`, `esr`, `rthja`, …). Run `uv run dcdc-cli --help` for the list of presets.
 
 ### Design file format
 
@@ -136,11 +136,11 @@ To add parts to the pickers, create a folder with `inductors.json` and/or `capac
 at it:
 
 ```
-POWERSTAGE_LIBRARY_DIR=~/my-parts uv run powerstage-web
+DCDC_LIBRARY_DIR=~/my-parts uv run dcdc-web
 ```
 
 Each file is a JSON list. Your parts are listed after the built-in ones. Use the same fields as the built-in
-library (`src/powerstage/library/`):
+library (`src/dcdc/library/`):
 
 ```json
 [
@@ -160,7 +160,7 @@ Units are µH, Ω, A, µF and V. For a ceramic, `bias` lists `[volts, effective 
 
 ## 6. Add a device
 
-A device is one JSON file in `src/powerstage/presets/` with these keys: `id`, `name`, `vendor`, `title`,
+A device is one JSON file in `src/dcdc/presets/` with these keys: `id`, `name`, `vendor`, `title`,
 `topology` (`buck`, `boost` or `ibb`), `control`, `source`, `notes`, `features`, `field_overrides`, `device`
 (datasheet constants), `defaults` (the example design) and `tolerances` (for Monte Carlo).
 
@@ -176,22 +176,28 @@ A part whose control scheme the engine doesn't model yet needs a new model in `c
 
 ```
 cd web && vp build && cd ..
-uv run powerstage-web --host 0.0.0.0 --port 8080
+uv run dcdc-web --host 0.0.0.0 --port 8080
 ```
 
 One process serves the API and the built UI. Environment variables:
 
 | Variable | Effect |
 |---|---|
-| `POWERSTAGE_WEB_DIST` | Serve the UI from another build folder |
-| `POWERSTAGE_BASE=/tools/powerstage/` | Set at `vp build` time to serve the UI under a sub-path |
-| `POWERSTAGE_LIBRARY_DIR` | Add your own parts (see above) |
+| `DCDC_WEB_DIST` | Serve the UI from another build folder |
+| `DCDC_BASE=/tools/dcdc/` | Set at `vp build` time to serve the UI under a sub-path |
+| `DCDC_LIBRARY_DIR` | Add your own parts (see above) |
+
+**Where calculations run.** The page answers its first design from the server. Meanwhile it loads the same
+Python engine into the browser: [Pyodide](https://pyodide.org) and numpy from the jsDelivr CDN (about 9 MB, cached
+after the first visit), plus the engine package from `GET /api/engine.zip`. From then on, edits, sweeps and Monte
+Carlo runs are calculated locally with no network round trip. The page footer says which one is in use. Add
+`?engine=server` to the URL to keep everything on the server, e.g. to compare results or when the CDN is blocked.
 
 The JSON API is also usable directly: `GET /api/presets`, `GET /api/library`, `POST /api/analyze` (body: a design
 file), `POST /api/sweep`, `POST /api/montecarlo`. Interactive API docs are at `/docs`.
 
 ## 8. Before you build hardware
 
-PowerStage is a design aid, not a sign-off tool. Loop models are first-order approximations of the datasheet
+dcdc is a design aid, not a sign-off tool. Loop models are first-order approximations of the datasheet
 models, it covers CCM only, and losses and thermal results are estimates. Replace R<sub>θJA</sub> with your board's
 value. See [Limits](../README.md#limits) and verify every design on the bench.

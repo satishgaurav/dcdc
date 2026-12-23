@@ -53,7 +53,7 @@ function pump() {
 }
 
 function giveUp(message: string) {
-  console.warn(`PowerStage: calculating on the server (${message})`);
+  console.warn(`dcdc: calculating on the server (${message})`);
   worker?.terminate();
   worker = null;
   setMode("server");
@@ -87,7 +87,7 @@ export function startBrowserEngine(base: string): void {
           if (m.type === "result") job.resolve(m.text);
           else {
             // an unexpected Python error on this design: let the server answer this one call
-            console.warn("PowerStage: browser engine error, asking the server", m.message);
+            console.warn("dcdc: browser engine error, asking the server", m.message);
             job.reject(new EngineUnavailable());
           }
           pump();

@@ -81,7 +81,7 @@ export default function App() {
       ) : !r || stale ? (
         <p className="p-8 text-center text-muted">
           {presets.error
-            ? "Can't reach the PowerStage server. Start it with: uv run powerstage-web"
+            ? "Can't reach the dcdc server. Start it with: uv run dcdc-web"
             : "Loading the design…"}
         </p>
       ) : (
@@ -107,7 +107,7 @@ export default function App() {
             <SchematicPanel r={r} />
             <BomPanel r={r} />
             <p className="text-xs text-muted">
-              PowerStage {__APP_VERSION__}.{" "}
+              dcdc {__APP_VERSION__}.{" "}
               {engine === "browser"
                 ? "Calculating in your browser."
                 : engine === "loading"

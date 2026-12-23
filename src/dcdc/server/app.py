@@ -1,12 +1,12 @@
-"""PowerStage web API: the design engine over HTTP, for the web UI in web/.
+"""dcdc web API: the design engine over HTTP, for the web UI in web/.
 
 The UI keeps the design (a preset id and its parameters) and sends it here on every change; the server holds
 no state.
 
-    powerstage-web                 # http://127.0.0.1:8766 - also serves the built UI (web/dist) if present
-    powerstage-web --host 0.0.0.0 --port 8080
+    dcdc-web                 # http://127.0.0.1:8766 - also serves the built UI (web/dist) if present
+    dcdc-web --host 0.0.0.0 --port 8080
 
-Environment: POWERSTAGE_WEB_DIST (built UI folder).
+Environment: DCDC_WEB_DIST (built UI folder).
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from ..library import load as load_library
 from ..presets import defaults, presets, summary
 
 TOOL_DIR = Path(__file__).resolve().parents[3]
-WEB_DIST = os.environ.get("POWERSTAGE_WEB_DIST") or str(TOOL_DIR / "web" / "dist")
+WEB_DIST = os.environ.get("DCDC_WEB_DIST") or str(TOOL_DIR / "web" / "dist")
 PORT = 8766
 
 
@@ -55,7 +55,7 @@ def _run(fn, *a, **kw):
 
 
 def create_app(web_dist: str | None = WEB_DIST) -> FastAPI:
-    app = FastAPI(title="PowerStage", version=__version__)
+    app = FastAPI(title="dcdc", version=__version__)
 
     @app.get("/api/health")
     def health() -> dict:
@@ -124,12 +124,12 @@ app = create_app()
 
 def main(argv=None) -> int:
     import uvicorn
-    ap = argparse.ArgumentParser(description="PowerStage web server (API + built UI).")
+    ap = argparse.ArgumentParser(description="dcdc web server (API + built UI).")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=PORT)
     ap.add_argument("--reload", action="store_true", help="restart on code changes (development)")
     ns = ap.parse_args(argv)
-    uvicorn.run("powerstage.server.app:app", host=ns.host, port=ns.port, reload=ns.reload)
+    uvicorn.run("dcdc.server.app:app", host=ns.host, port=ns.port, reload=ns.reload)
     return 0
 
 

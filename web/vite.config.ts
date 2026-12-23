@@ -7,8 +7,8 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: strin
 
 // https://vite.dev/config/
 export default defineConfig({
-  // the path the app is served under; POWERSTAGE_BASE=/tool/powerstage/ behind a sub-path
-  base: process.env.POWERSTAGE_BASE || "/",
+  // the path the app is served under; DCDC_BASE=/tool/dcdc/ behind a sub-path
+  base: process.env.DCDC_BASE || "/",
   fmt: {},
   lint: {
     plugins: ["react", "typescript", "oxc"],
@@ -22,7 +22,7 @@ export default defineConfig({
   },
   plugins: lazyPlugins(() => [react(), tailwindcss()]),
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  // the Python API (uv run powerstage-web) answers /api while the dev server serves the UI
+  // the Python API (uv run dcdc-web) answers /api while the dev server serves the UI
   server: { proxy: { "/api": "http://127.0.0.1:8766" } },
   test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
 });

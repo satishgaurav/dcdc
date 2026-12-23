@@ -1,8 +1,8 @@
-# PowerStage
+# dcdc
 
 *Switching-converter designer*
 
-**[Try it in your browser](https://satishgaurav.com/tool/powerstage/)**. Nothing to install.
+**[Try it in your browser](https://satishgaurav.com/dcdc/)**. Nothing to install.
 
 Live design calculator for switching converters (buck, boost and inverting buck-boost): component sizing with the
 formula behind every value, loop stability (Bode, crossover, phase and gain margin, RHP zero), closed-loop output
@@ -19,9 +19,9 @@ parts and devices, and hosting.
 ```
 uv sync                                    # install deps into .venv
 cd web && vp install && vp build && cd ..  # build the UI once (and after UI changes)
-uv run powerstage                          # start the server if needed and open the app in the browser
-uv run powerstage-cli --preset tps7h4003   # headless: checks, key results and BOM
-uv run powerstage-cli design.json --set fsw=600 --set rt=133
+uv run dcdc                          # start the server if needed and open the app in the browser
+uv run dcdc-cli --preset tps7h4003   # headless: checks, key results and BOM
+uv run dcdc-cli design.json --set fsw=600 --set rt=133
 uv run pytest tests                        # engine tests
 ```
 
@@ -30,23 +30,23 @@ Open a device directly with `http://127.0.0.1:8766/?preset=tps7h4003`.
 Development (two terminals):
 
 ```
-uv run powerstage-web --reload          # API on http://127.0.0.1:8766
+uv run dcdc-web --reload          # API on http://127.0.0.1:8766
 cd web && vp install && vp dev          # UI with hot reload; /api is proxied to the server
 ```
 
 Checks: `cd web && vp check && vp test` (format, lint, type-check, unit tests) and `uv run pytest`.
 
-Production: `cd web && vp build`, then `uv run powerstage-web --host 0.0.0.0 --port 8080` serves the API and the
-built UI from one process (`POWERSTAGE_WEB_DIST` points at another build folder; `POWERSTAGE_BASE=/sub/path/` at
+Production: `cd web && vp build`, then `uv run dcdc-web --host 0.0.0.0 --port 8080` serves the API and the
+built UI from one process (`DCDC_WEB_DIST` points at another build folder; `DCDC_BASE=/sub/path/` at
 build time serves the UI under a sub-path). Or as a container (two-stage `Dockerfile`: Node builds the UI, a slim
 Python image runs the server):
 
 ```
-docker build -t powerstage .
-docker run -p 8080:8080 powerstage
+docker build -t dcdc .
+docker run -p 8080:8080 dcdc
 ```
 
-Hosted at https://satishgaurav.com/tool/powerstage: `deploy/cloudflare` is a Cloudflare Worker that forwards that
+Hosted at https://satishgaurav.com/dcdc: `deploy/cloudflare` is a Cloudflare Worker that forwards that
 path to this container for the API (`cd deploy/cloudflare && npm ci && npx wrangler deploy`, with Docker
 running and pnpm installed). The UI is built into Workers Static Assets by the same command, so the page and its
 files deploy together; in the browser, the engine then runs locally (Pyodide).
@@ -64,10 +64,10 @@ parts library, sweep and Monte Carlo all work the same.
 | `lm61460` | LM61460(-Q1), 3–36 V in, 6 A | Peak current mode, internal compensation (tune with C<sub>OUT</sub> and C<sub>FF</sub>) | TI LM61460 Design Tool workbook; datasheet Fig. 32/33 for the loss model |
 | `tps7h4003` | TPS7H4003-SEP, 3–7 V in, 18 A | Peak current mode, external Type 2 compensation (R3, C1, C2) and R<sub>SC</sub> slope compensation | Datasheet SLVSG41 (Jan 2022), sections 6.5, 7.3 and 8.2 |
 | `tps55340` | TPS55340, 2.9–32 V in, 40 V / 5 A switch, **boost** | Peak current mode, Schottky rectifier, external Type 2 compensation | Datasheet SLVSBD4, sections 6.5, 7.3 and 8.2.1 |
-| `lm61460_ibb` | LM61460 as an **inverting buck-boost** (−5 V) | LM61460's internal compensation on a current-mode IBB power stage | LM61460 datasheet and workbook constants; example design by PowerStage, not a TI reference |
+| `lm61460_ibb` | LM61460 as an **inverting buck-boost** (−5 V) | LM61460's internal compensation on a current-mode IBB power stage | LM61460 datasheet and workbook constants; example design by dcdc, not a TI reference |
 | `tps62840`, `tps62841`, `tps62842` | TPS6284x, 1.8–6.5 V in, 750 mA, 60 nA I<sub>Q</sub> (0.8–1.55 V / 1.8–3.3 V / 1.8–3.6 V output sets) | DCS-Control, internally compensated, fixed 1.8 MHz; V<sub>OUT</sub> picked by R<sub>SET</sub> on VSET. No loop model is published, so stability is checked against the datasheet's effective L (1.51–2.9 µH) and C<sub>OUT</sub> (3–40 µF) ranges | Datasheet SLVSEC6D (7.3, 7.5, Table 1, 8.3, 8.4, 9.2); losses fitted to Figure 24 |
 
-A preset is one JSON file in `src/powerstage/presets/`: the topology, the control scheme, the device constants,
+A preset is one JSON file in `src/dcdc/presets/`: the topology, the control scheme, the device constants,
 the features that differ between parts (RT equation, UVLO model, soft-start, output-capacitor rules), an example
 design, and the tolerances for Monte Carlo. Adding a part that uses an existing control scheme means adding its
 JSON and a test pinned to its datasheet example.
@@ -87,7 +87,7 @@ JSON and a test pinned to its datasheet example.
   3 kHz), which the workbook leaves out.
 * `library.py` + `library/`: 64 Coilcraft XAL inductors (L, DCR, I<sub>sat</sub>, I<sub>rms</sub>, from Coilcraft's
   tables), 419 KEMET T520 polymer capacitors (C, V, ESR, ripple current) and a few ceramics with DC-bias data from TI
-  examples. Every entry names its source. Set `POWERSTAGE_LIBRARY_DIR` to a folder with your own `inductors.json` /
+  examples. Every entry names its source. Set `DCDC_LIBRARY_DIR` to a folder with your own `inductors.json` /
   `capacitors.json` to add parts. The UI's pickers filter by the design's needs and fill in the values.
 * `dynamics.py`: Bode data and margins, closed-loop output impedance, and the load step (inverse FFT of
   Z<sub>OUT,closed</sub>).

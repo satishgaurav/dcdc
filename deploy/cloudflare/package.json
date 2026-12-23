@@ -1,5 +1,5 @@
 {
-  "name": "powerstage-cloudflare",
+  "name": "dcdc-cloudflare",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
