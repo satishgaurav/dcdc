@@ -38,7 +38,7 @@ function Btn({
   );
 }
 
-const REPO = "https://github.com/satishgaurav/powerstage";
+const REPO = "https://github.com/satishgaurav/dcdc";
 
 /** The GitHub mark (lucide dropped brand icons). */
 function GitHubMark() {
