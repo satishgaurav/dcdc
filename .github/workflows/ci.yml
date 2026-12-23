@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.13"]
+        python: ["3.11", "3.14", "3.15"]  # oldest supported, the browser engine's (Pyodide), newest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2  # no floating major tag; pin the release

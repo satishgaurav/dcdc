@@ -9,7 +9,7 @@ app with nothing to install. Install it locally (below) to use the CLI, add your
 
 ## 1. Install
 
-You need [uv](https://docs.astral.sh/uv/) (Python 3.10+). To rebuild the web UI you also need Node.js and the
+You need [uv](https://docs.astral.sh/uv/) (Python 3.11+; uv installs it). To rebuild the web UI you also need Node.js and the
 Vite+ CLI (`vp`).
 
 ```

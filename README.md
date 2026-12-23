@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/satishgaurav/dcdc/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/satishgaurav/dcdc/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab.svg">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776ab.svg">
   <a href="https://satishgaurav.com/dcdc/"><img alt="Live demo" src="https://img.shields.io/badge/demo-satishgaurav.com%2Fdcdc-c41230.svg"></a>
 </p>
 
