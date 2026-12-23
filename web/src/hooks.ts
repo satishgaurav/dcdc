@@ -37,22 +37,7 @@ export function useAnalysis() {
   });
 }
 
-/** Whether a CSS media query matches, kept up to date. */
-export function useMedia(query: string): boolean {
-  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = () => setMatch(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [query]);
-  return match;
-}
-
-/** The theme in effect: the chosen one, or the device's for "system". */
+/** The theme in effect: light unless dark was chosen. */
 export function useResolvedTheme(): "light" | "dark" {
-  const theme = useView((s) => s.theme);
-  const deviceDark = useMedia("(prefers-color-scheme: dark)");
-  return theme === "system" ? (deviceDark ? "dark" : "light") : theme;
+  return useView((s) => (s.theme === "dark" ? "dark" : "light"));
 }

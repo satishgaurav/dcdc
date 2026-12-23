@@ -13,14 +13,13 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
     />
     <script>
-      // set the theme before the first paint (App keeps it up to date): the saved choice, or the device's
+      // set the theme before the first paint (App keeps it up to date): light unless dark was chosen
+      let t = "light";
       try {
         const v = JSON.parse(localStorage.getItem("powerstage-view") || "{}");
-        let t = (v.state && v.state.theme) || "system";
-        if (t === "system")
-          t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        document.documentElement.classList.add(t);
+        if (v.state && v.state.theme === "dark") t = "dark";
       } catch {}
+      document.documentElement.classList.add(t);
     </script>
     <title>dcdc</title>
     <meta

@@ -57,7 +57,7 @@ export function BomPanel({ r }: { r: Analysis }) {
       sub="Values and minimum ratings for the current design. Check ceramic capacitors' DC-bias derating on the part's own curve."
     >
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
+        <table className="w-full min-w-[560px] border-collapse text-[13px]">
           <thead>
             <tr className="text-[11px] uppercase tracking-wider text-muted">
               {["Ref", "Function", "Value", "Rating", "Notes"].map((h) => (

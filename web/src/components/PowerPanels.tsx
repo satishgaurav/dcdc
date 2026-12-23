@@ -428,7 +428,7 @@ export function ThermalPanel({ r }: { r: Analysis }) {
                   itemHeight: 140,
                   textStyle: { color: c.muted, fontSize: 10 },
                   // one warm sequential ramp: hotter is darker
-                  inRange: { color: ["#fde9dc", "#f7c29b", "#eb8a52", "#cc5427", "#8f2d14"] },
+                  inRange: { color: ["#fde3e7", "#f7aeb9", "#ec6a7d", "#c41230", "#7d0b1f"] },
                 },
                 series: [
                   {

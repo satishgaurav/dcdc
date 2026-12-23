@@ -27,7 +27,7 @@ export const useDesign = create<DesignState>()(
   ),
 );
 
-export type Theme = "system" | "light" | "dark";
+export type Theme = "light" | "dark";
 
 interface ViewState {
   formulas: boolean;
@@ -40,16 +40,31 @@ export const useView = create<ViewState>()(
   persist(
     (set) => ({
       formulas: true,
-      theme: "system",
+      theme: "light",
       toggleFormulas: () => set((v) => ({ formulas: !v.formulas })),
       cycleTheme: () =>
         set((v) => ({
-          theme: ({ system: "light", light: "dark", dark: "system" } as const)[v.theme],
+          theme: v.theme === "dark" ? "light" : "dark",
         })),
     }),
-    { name: "powerstage-view", version: 1 },
+    {
+      name: "powerstage-view",
+      version: 2,
+      // version 1 also had a "system" theme (follow the device); it now means the default, light
+      migrate: (saved) => {
+        const v = saved as Partial<ViewState> & { theme?: string };
+        return { ...v, theme: v.theme === "dark" ? "dark" : "light" } as ViewState;
+      },
+    },
   ),
 );
+
+/** On narrow screens the page shows one column at a time: the inputs or the results. Not persisted. */
+export type Pane = "inputs" | "results";
+export const usePane = create<{ pane: Pane; setPane: (pane: Pane) => void }>()((set) => ({
+  pane: "inputs",
+  setPane: (pane) => set({ pane }),
+}));
 
 /** A saved result shown as a dashed overlay (A/B compare). Not persisted. */
 export const useSnapshot = create<{
