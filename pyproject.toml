@@ -9,7 +9,7 @@ description = "Switching-converter design calculator: component sizing, loop sta
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.120",
     "numpy>=2.0",
@@ -23,7 +23,7 @@ dcdc-web = "dcdc.server.app:main"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.27",
+    "httpx2>=2.18",
     "pytest>=7",
 ]
 
