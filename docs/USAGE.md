@@ -13,8 +13,8 @@ You need [uv](https://docs.astral.sh/uv/) (Python 3.10+). To rebuild the web UI 
 Vite+ CLI (`vp`).
 
 ```
-git clone https://github.com/satishgaurav/PowerStage.git
-cd PowerStage
+git clone https://github.com/satishgaurav/dcdc.git
+cd dcdc
 uv sync                                    # Python engine and server into .venv
 cd web && vp install && vp build && cd ..  # build the web UI (once, and after UI changes)
 ```
