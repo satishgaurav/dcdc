@@ -16,7 +16,7 @@ ARG DCDC_BASE=/
 RUN DCDC_BASE=$DCDC_BASE pnpm exec vp build
 
 # -- 2. the API server
-FROM python:3.13-slim
+FROM python:3.15-slim
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
