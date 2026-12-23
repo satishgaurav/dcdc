@@ -1,25 +1,14 @@
 import clsx from "clsx";
-import {
-  Camera,
-  Copy,
-  FileDown,
-  FileUp,
-  Monitor,
-  Moon,
-  RotateCcw,
-  Sigma,
-  Sun,
-  X,
-} from "lucide-react";
+import { Camera, Copy, FileDown, FileUp, Moon, RotateCcw, Sigma, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Tx } from "../format";
 import { plain } from "../text";
 import { usePresets } from "../hooks";
-import { useDesign, useSnapshot, useView } from "../store";
+import { useDesign, usePane, useSnapshot, useView, type Pane } from "../store";
 import type { Analysis } from "../types";
 
 const iconBtn =
-  "inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] font-medium text-ink hover:border-accent hover:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft";
+  "inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 sm:px-2.5 text-[13px] font-medium text-ink hover:border-accent hover:text-accent aria-pressed:border-accent aria-pressed:bg-accent-soft";
 
 function Btn({
   onClick,
@@ -66,6 +55,7 @@ export function Header({ r }: { r?: Analysis }) {
   const edits = useDesign((s) => s.edits[s.preset]);
   const { formulas, toggleFormulas, theme, cycleTheme } = useView();
   const { snap, take, clear } = useSnapshot();
+  const { pane, setPane } = usePane();
   const file = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -121,21 +111,39 @@ export function Header({ r }: { r?: Analysis }) {
     }
   };
 
+  // the overall verdict leads; the rest keep the engine's order (design, then performance)
+  const kpis = r
+    ? [...r.kpis].sort((x, y) => +(y.label === "Checks") - +(x.label === "Checks"))
+    : [];
+  const checks = r?.kpis.find((k) => k.label === "Checks");
+  const showChecks = () => {
+    setPane("results");
+    requestAnimationFrame(() =>
+      document.getElementById("p-checks")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  };
+  const choosePane = (p: Pane) => {
+    setPane(p);
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <header ref={bar} className="sticky top-0 z-10 border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-3">
-          <div>
+      <div className="mx-auto flex max-w-[1700px] flex-col gap-2 px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="order-1 shrink-0">
             <h1 className="m-0 font-display text-[22px] font-bold leading-tight">
-              Power<span className="text-accent">Stage</span>
+              dc<span className="text-accent">dc</span>
             </h1>
-            <p className="m-0 text-xs text-muted">Switching-converter designer</p>
+            <p className="m-0 hidden text-xs text-muted sm:block">Switching-converter designer</p>
           </div>
-          <label className="flex flex-col">
-            <span className="text-[10.5px] uppercase tracking-wider text-muted">Device</span>
+          <label className="order-3 flex w-full min-w-0 flex-col sm:order-2 sm:w-auto sm:max-w-[380px] sm:flex-1">
+            <span className="hidden text-[10.5px] uppercase tracking-wider text-muted sm:block">
+              Device
+            </span>
             <select
               aria-label="Device preset"
-              className="rounded-md border border-line bg-in-bg px-2 py-1 font-display text-[15px] font-semibold text-ink focus:border-accent focus:outline-none"
+              className="w-full min-w-0 rounded-md border border-line bg-in-bg px-2 py-1 font-display text-[15px] font-semibold text-ink focus:border-accent focus:outline-none"
               value={preset}
               onChange={(e) => {
                 setPreset(e.target.value);
@@ -162,116 +170,151 @@ export function Header({ r }: { r?: Analysis }) {
               </optgroup>
             </select>
           </label>
-        </div>
-        <div className="flex flex-1 flex-wrap justify-end gap-1.5">
-          {r?.kpis.map((k) => (
-            <div
-              key={k.label}
-              className="flex min-w-[78px] flex-col rounded-md border border-line bg-surface-2 px-2.5 py-1"
+          <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:gap-1.5">
+            <Btn
+              onClick={toggleFormulas}
+              label={formulas ? "Hide formulas" : "Show formulas"}
+              pressed={formulas}
+              icon={<Sigma size={15} />}
             >
-              <small className="text-[10.5px] uppercase tracking-wider text-muted">
-                <Tx s={k.label} />
-              </small>
-              <b
-                className={clsx(
-                  "num text-[13.5px] font-medium",
-                  k.status === "ok" && "text-good",
-                  k.status === "warn" && "text-warn",
-                  k.status === "bad" && "text-bad",
-                )}
+              Formulas
+            </Btn>
+            {snap ? (
+              <Btn
+                onClick={clear}
+                label={`Clear comparison with ${snap.label}`}
+                icon={<X size={15} />}
               >
-                {k.value}
-              </b>
-            </div>
-          ))}
+                Clear {snap.label}
+              </Btn>
+            ) : (
+              <Btn
+                onClick={() =>
+                  r &&
+                  take(
+                    `Snapshot ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+                    r,
+                  )
+                }
+                label="Snapshot this design to compare against"
+                icon={<Camera size={15} />}
+              >
+                Snapshot
+              </Btn>
+            )}
+            <Btn onClick={copyBom} label="Copy bill of materials" icon={<Copy size={15} />}>
+              BOM
+            </Btn>
+            <Btn onClick={save} label="Save design as JSON" icon={<FileDown size={15} />}>
+              Save
+            </Btn>
+            <Btn
+              onClick={() => file.current?.click()}
+              label="Open a design JSON"
+              icon={<FileUp size={15} />}
+            >
+              Open
+            </Btn>
+            <input
+              ref={file}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void open(f);
+                e.target.value = "";
+              }}
+            />
+            <Btn
+              onClick={reset}
+              label="Reset to the preset's example design"
+              icon={<RotateCcw size={15} />}
+            >
+              Reset
+            </Btn>
+            <Btn
+              onClick={cycleTheme}
+              label={`Theme: ${theme}`}
+              icon={theme === "dark" ? <Moon size={15} /> : <Sun size={15} />}
+            />
+            <a
+              href={REPO}
+              target="_blank"
+              rel="noreferrer"
+              className={iconBtn}
+              title="Source code on GitHub"
+              aria-label="Source code on GitHub"
+            >
+              <GitHubMark />
+              <span className="hidden 2xl:inline">GitHub</span>
+            </a>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Btn
-            onClick={toggleFormulas}
-            label={formulas ? "Hide formulas" : "Show formulas"}
-            pressed={formulas}
-            icon={<Sigma size={15} />}
+        {kpis.length > 0 && (
+          <ul
+            aria-label="Key results"
+            className="-mx-3 m-0 flex list-none gap-1.5 overflow-x-auto px-3 pb-0.5 sm:-mx-4 sm:px-4 lg:mx-0 lg:grid lg:grid-cols-[repeat(auto-fit,minmax(112px,1fr))] lg:overflow-visible lg:px-0 lg:pb-0"
           >
-            Formulas
-          </Btn>
-          {snap ? (
-            <Btn
-              onClick={clear}
-              label={`Clear comparison with ${snap.label}`}
-              icon={<X size={15} />}
+            {kpis.map((k) => {
+              const body = (
+                <>
+                  <small className="block truncate text-[10.5px] uppercase tracking-wider text-muted">
+                    <Tx s={k.label} />
+                  </small>
+                  <b
+                    className={clsx(
+                      "num block whitespace-nowrap text-[13.5px] font-medium",
+                      k.status === "ok" && "text-good",
+                      k.status === "warn" && "text-warn",
+                      k.status === "bad" && "text-bad",
+                    )}
+                  >
+                    {k.value}
+                  </b>
+                </>
+              );
+              const tile = "min-w-[96px] rounded-md border bg-surface-2 px-2.5 py-1 text-left";
+              return (
+                <li key={k.label} className="shrink-0 lg:min-w-0">
+                  {k.label === "Checks" ? (
+                    <button
+                      type="button"
+                      onClick={showChecks}
+                      title="Go to the design checks"
+                      className={clsx(
+                        tile,
+                        "w-full cursor-pointer hover:border-accent",
+                        k.status === "bad"
+                          ? "border-bad"
+                          : k.status === "warn"
+                            ? "border-warn"
+                            : "border-line",
+                      )}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <div className={clsx(tile, "border-line")}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div role="tablist" aria-label="Show" className="grid grid-cols-2 gap-1 lg:hidden">
+          {(["inputs", "results"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              aria-selected={pane === p}
+              onClick={() => choosePane(p)}
+              className="rounded-md border border-line px-3 py-1.5 text-[13px] font-semibold text-muted aria-selected:border-accent aria-selected:bg-accent aria-selected:text-accent-ink"
             >
-              Clear {snap.label}
-            </Btn>
-          ) : (
-            <Btn
-              onClick={() =>
-                r &&
-                take(
-                  `Snapshot ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
-                  r,
-                )
-              }
-              label="Snapshot this design to compare against"
-              icon={<Camera size={15} />}
-            >
-              Snapshot
-            </Btn>
-          )}
-          <Btn onClick={copyBom} label="Copy bill of materials" icon={<Copy size={15} />}>
-            BOM
-          </Btn>
-          <Btn onClick={save} label="Save design as JSON" icon={<FileDown size={15} />}>
-            Save
-          </Btn>
-          <Btn
-            onClick={() => file.current?.click()}
-            label="Open a design JSON"
-            icon={<FileUp size={15} />}
-          >
-            Open
-          </Btn>
-          <input
-            ref={file}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void open(f);
-              e.target.value = "";
-            }}
-          />
-          <Btn
-            onClick={reset}
-            label="Reset to the preset's example design"
-            icon={<RotateCcw size={15} />}
-          >
-            Reset
-          </Btn>
-          <Btn
-            onClick={cycleTheme}
-            label={`Theme: ${theme}`}
-            icon={
-              theme === "dark" ? (
-                <Moon size={15} />
-              ) : theme === "light" ? (
-                <Sun size={15} />
-              ) : (
-                <Monitor size={15} />
-              )
-            }
-          />
-          <a
-            href={REPO}
-            target="_blank"
-            rel="noreferrer"
-            className={iconBtn}
-            title="Source code on GitHub"
-            aria-label="Source code on GitHub"
-          >
-            <GitHubMark />
-            <span className="hidden 2xl:inline">GitHub</span>
-          </a>
+              {p === "inputs" ? "Inputs" : `Results${checks ? ` · ${checks.value} checks` : ""}`}
+            </button>
+          ))}
         </div>
       </div>
       {note && (

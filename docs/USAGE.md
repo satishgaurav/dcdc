@@ -55,6 +55,9 @@ Output inductor → Output capacitor → Feedforward/compensation → Input capa
 divider → Losses and junction temperature*. The *Device constants*, *Loop model parameters* and *Loss model*
 steps at the bottom are folded. Open them to override a datasheet value.
 
+On a phone or tablet the page shows one column at a time: switch between **Inputs** and **Results** under the
+header. The key figures stay in view while you edit.
+
 * **Inputs** are editable fields. Everything recalculates as you type.
 * **Calculated rows** show the value the engine derived. With **Formulas** on (header button), each row also
   shows the equation used, so you can check it against the datasheet.
@@ -71,8 +74,8 @@ them.
 ### Read the results
 
 The header shows key figures (output, f<sub>SW</sub>, L/C<sub>OUT</sub>, crossover, phase margin, load-step
-deviation, efficiency, T<sub>J</sub>, checks passed), colour-coded green, amber and red. On the right, from top to
-bottom:
+deviation, efficiency, T<sub>J</sub>), colour-coded green, amber and red, led by the number of checks passed:
+click it to jump to the design checks. On the right, from top to bottom:
 
 | Panel | What it tells you |
 |---|---|
@@ -97,7 +100,7 @@ bottom:
 | **Save** | Downloads the design as `<preset>-design.json` |
 | **Open** | Loads a saved design file |
 | **Reset** | Returns to the preset's example design |
-| Theme icon | Cycles light / dark / system |
+| Theme icon | Switches between light (the default) and dark |
 
 ## 4. Check designs from the command line
 

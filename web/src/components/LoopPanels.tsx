@@ -101,7 +101,7 @@ export function LoopPanel({ r }: { r: Analysis }) {
       sub="Open-loop gain and phase at minimum, nominal and maximum input voltage. Dots mark the crossover; phase margin is the phase there."
     >
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
+        <table className="w-full min-w-[560px] border-collapse text-[13px]">
           <thead>
             <tr className="text-[11px] uppercase tracking-wider text-muted">
               {["Case", "Duty", "Crossover", "fc / fsw", "Phase margin", "Gain margin", "Mode"].map(
@@ -204,7 +204,7 @@ export function LoopPanel({ r }: { r: Analysis }) {
             <Tx s={L.expression} />
           </p>
           <div className="overflow-x-auto">
-            <table className="mt-2 w-full border-collapse text-[13px]">
+            <table className="mt-2 w-full min-w-[420px] border-collapse text-[13px]">
               <thead>
                 <tr className="text-[11px] uppercase tracking-wider text-muted">
                   <th className="border-b border-line py-1.5 pr-2.5 text-left font-medium">Term</th>

@@ -11,11 +11,12 @@ import { MonteCarloPanel, SweepPanel } from "./components/StudyPanels";
 import { BomPanel, ChecksPanel, PresetNotes } from "./components/Summary";
 import { useEngineMode } from "./engine";
 import { useAnalysis, usePresets, useResolvedTheme } from "./hooks";
-import { useDesign, useView } from "./store";
+import { useDesign, usePane, useView } from "./store";
 
 export default function App() {
   const theme = useResolvedTheme();
   const formulas = useView((s) => s.formulas);
+  const pane = usePane((s) => s.pane);
   const presets = usePresets();
   const preset = useDesign((s) => s.preset);
   const edits = useDesign((s) => s.edits[s.preset]);
@@ -70,11 +71,22 @@ export default function App() {
         </div>
       )}
       {(!r || stale) && err && shell.data ? (
-        <main className="mx-auto grid max-w-[1700px] grid-cols-1 gap-4 px-4 pb-10 pt-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
-          <aside aria-label="Design inputs" className="min-w-0">
+        <main className="mx-auto grid max-w-[1700px] grid-cols-1 gap-4 px-3 pb-10 pt-3 sm:px-4 sm:pt-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
+          <aside
+            aria-label="Design inputs"
+            className={clsx(
+              "mx-auto w-full min-w-0 max-w-[680px] lg:max-w-none",
+              pane === "results" && "hidden lg:block",
+            )}
+          >
             <Rail result={shell.data} params={params} badField={badField} />
           </aside>
-          <p className="m-0 p-8 text-center text-muted">
+          <p
+            className={clsx(
+              "m-0 p-8 text-center text-muted",
+              pane === "inputs" && "hidden lg:block",
+            )}
+          >
             Results appear once every input is valid.
           </p>
         </main>
@@ -85,14 +97,22 @@ export default function App() {
             : "Loading the design…"}
         </p>
       ) : (
-        <main className="mx-auto grid max-w-[1700px] grid-cols-1 gap-4 px-4 pb-10 pt-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
+        <main className="mx-auto grid max-w-[1700px] grid-cols-1 gap-4 px-3 pb-10 pt-3 sm:px-4 sm:pt-4 lg:grid-cols-[440px_minmax(0,1fr)] lg:items-start">
           <aside
             aria-label="Design inputs"
-            className="min-w-0 lg:sticky lg:top-[calc(var(--hdr,72px)+12px)] lg:max-h-[calc(100dvh-var(--hdr,72px)-24px)] lg:overflow-y-auto lg:pr-1.5"
+            className={clsx(
+              "mx-auto w-full min-w-0 max-w-[680px] lg:sticky lg:max-w-none lg:top-[calc(var(--hdr,72px)+12px)] lg:max-h-[calc(100dvh-var(--hdr,72px)-24px)] lg:overflow-y-auto lg:pr-1.5",
+              pane === "results" && "hidden lg:block",
+            )}
           >
             <Rail result={r} params={params} badField={badField} />
           </aside>
-          <div className="flex min-w-0 flex-col gap-4">
+          <div
+            className={clsx(
+              "min-w-0 flex-col gap-4",
+              pane === "inputs" ? "hidden lg:flex" : "flex",
+            )}
+          >
             <PresetNotes r={r} />
             <ChecksPanel r={r} />
             {r.loop ? <LoopPanel r={r} /> : <NoLoopPanel r={r} />}

@@ -18,8 +18,9 @@ export function Panel({
 }) {
   return (
     <section
+      id={`p-${id}`}
       aria-labelledby={`h-${id}`}
-      className="min-w-0 rounded-lg border border-line bg-surface px-4 pb-4 pt-3.5"
+      className="min-w-0 scroll-mt-[calc(var(--hdr,72px)+12px)] rounded-lg border border-line bg-surface px-4 pb-4 pt-3.5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 id={`h-${id}`} className="m-0 font-display text-lg font-semibold">
