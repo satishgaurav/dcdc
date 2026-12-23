@@ -1,40 +1,110 @@
-# dcdc
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
+    <img alt="dcdc: switching-converter designer" src="docs/images/logo-light.png" width="380">
+  </picture>
+</p>
 
-*Switching-converter designer*
+<p align="center">
+  <a href="https://github.com/satishgaurav/dcdc/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/satishgaurav/dcdc/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab.svg">
+  <a href="https://satishgaurav.com/dcdc/"><img alt="Live demo" src="https://img.shields.io/badge/demo-satishgaurav.com%2Fdcdc-c41230.svg"></a>
+</p>
 
-**[Try it in your browser](https://satishgaurav.com/dcdc/)**. Nothing to install.
+<p align="center">
+  <b>Design a DC-DC converter and see every number's formula, check and consequence, live.</b><br>
+  Buck, boost and inverting buck-boost · component sizing · loop stability · load step · losses and thermal
+</p>
 
-Live design calculator for switching converters (buck, boost and inverting buck-boost): component sizing with the
-formula behind every value, loop stability (Bode, crossover, phase and gain margin, RHP zero), closed-loop output
-impedance and load-step response, switching waveforms, losses with R_DS(on) following the junction temperature,
-efficiency, thermal derating, a schematic, a parts library of real inductors and capacitors, a what-if sweep and
-Monte Carlo tolerance analysis. Each device is a preset; the engine is shared.
+<p align="center">
+  <a href="https://satishgaurav.com/dcdc/"><b>Try it in your browser</b></a> (nothing to install) ·
+  <a href="docs/USAGE.md">Usage guide</a> ·
+  <a href="#quick-start">Run it locally</a>
+</p>
 
-The app runs in the browser (React, TypeScript, Tailwind, ECharts; toolchain: Vite+) on a local or hosted FastAPI
-server that runs the Python engine. There is also a CLI.
+<p align="center">
+  <img alt="dcdc designing an LM61460 buck: inputs on the left, design checks and loop stability on the right" src="docs/images/screenshot.png" width="860">
+</p>
 
-**New here? Read the [usage guide](docs/USAGE.md)**. It covers installation, the browser workflow, the CLI, adding
-parts and devices, and hosting.
+## Why dcdc exists
+
+Designing a switching regulator means working through a chain of datasheet equations: switching frequency, then the
+inductor, then output capacitance, compensation, the input capacitor, dividers, losses and junction temperature.
+Each step feeds the next, and each has to hold at minimum, nominal and maximum input voltage. In practice that work
+is spread across a datasheet PDF, a vendor spreadsheet that covers one part and hides its formulas in cells, a
+closed online tool, and a circuit simulator that only helps once a schematic exists.
+
+dcdc puts the whole chain in one place and keeps it live. Change one input and every downstream value, check,
+Bode plot, load-step response and thermal curve updates at once. Every calculated value shows the formula that
+produced it, so the result can be checked by hand, taught from, or argued with. The models are open, and the tests
+pin them to the datasheet and TI workbook numbers they came from.
+
+## Why it matters
+
+Power-supply mistakes tend to surface late and expensively: a loop with too little phase margin that rings or
+oscillates on the bench, an inductor that saturates at maximum load, output capacitance that disappears under DC
+bias, or a junction that runs away at maximum ambient. Usually the board has to be spun again. Most of these are
+visible in the equations long before layout, if someone works through them at every corner. dcdc does that every
+time an input changes, and shows which check fails and why.
+
+It is also built to stay useful after the first design:
+
+- **Transparent:** the formula behind every value, with the source of every device constant and library part.
+- **Validated:** `tests/test_engine.py` pins loop gain, efficiency and the datasheet worked examples (see
+  [Validation](#validation)).
+- **Repeatable:** a design is a small JSON file. The same engine runs headless (`dcdc-cli`), so a saved design can
+  be re-checked in CI when the engine or the design changes.
+- **Portable:** the engine runs in the browser (Pyodide), so the hosted app works with no install; it runs
+  locally too, where the local server does the calculations.
+
+## Features
+
+- **Design steps** in order (supply, switching frequency, inductor, output and input capacitors, compensation, UVLO
+  and feedback dividers, losses and junction temperature), each row with its formula and a status.
+- **Design checks** across V<sub>IN</sub> min / nom / max, colour-coded, with the key figures always in view.
+- **Loop stability:** Bode gain and phase, crossover, phase and gain margin, right-half-plane zero (boost / IBB),
+  and the model's equations, poles and zeros.
+- **Load step** from the closed-loop output impedance, plus switching waveforms.
+- **Losses and thermal:** loss breakdown, efficiency vs. load, R<sub>DS(on)</sub> following T<sub>J</sub>, thermal
+  derating and a junction-temperature map.
+- **Parts library:** real inductors and capacitors (Coilcraft XAL, KEMET T520 and ceramics with DC-bias data),
+  filtered by what the design needs.
+- **Studies:** what-if sweeps over any input, and Monte Carlo over the part tolerances.
+- **Schematic and BOM** with the current values, a snapshot to compare against, and save / open as JSON.
+- **Device presets** for TI parts, and *Explore a topology* presets for when no IC is chosen yet.
+
+<p align="center">
+  <img alt="dcdc on a phone: the loop stability results" src="docs/images/screenshot-phone.png" width="260">
+</p>
+
+## Quick start
+
+Needs [uv](https://docs.astral.sh/uv/) and, to build the web UI, Node with pnpm.
 
 ```
+git clone https://github.com/satishgaurav/dcdc.git
+cd dcdc
 uv sync                                    # install deps into .venv
 cd web && vp install && vp build && cd ..  # build the UI once (and after UI changes)
-uv run dcdc                          # start the server if needed and open the app in the browser
-uv run dcdc-cli --preset tps7h4003   # headless: checks, key results and BOM
+uv run dcdc                                # start the server if needed and open the app in the browser
+uv run dcdc-cli --preset tps7h4003         # headless: checks, key results and BOM
 uv run dcdc-cli design.json --set fsw=600 --set rt=133
-uv run pytest tests                        # engine tests
+uv run pytest                              # engine tests
 ```
 
-Open a device directly with `http://127.0.0.1:8766/?preset=tps7h4003`.
+Open a device directly with `http://127.0.0.1:8766/?preset=tps7h4003`. The [usage guide](docs/USAGE.md) covers
+the browser workflow, the CLI, adding parts and devices, and hosting.
 
 Development (two terminals):
 
 ```
-uv run dcdc-web --reload          # API on http://127.0.0.1:8766
-cd web && vp install && vp dev          # UI with hot reload; /api is proxied to the server
+uv run dcdc-web --reload                   # API on http://127.0.0.1:8766
+cd web && vp install && vp dev             # UI with hot reload; /api is proxied to the server
 ```
 
-Checks: `cd web && vp check && vp test` (format, lint, type-check, unit tests) and `uv run pytest`.
+Checks: `cd web && vp check && vp test` (format, lint, type-check, unit tests) and `uv run pytest`. CI runs both
+on every push and pull request.
 
 Production: `cd web && vp build`, then `uv run dcdc-web --host 0.0.0.0 --port 8080` serves the API and the
 built UI from one process (`DCDC_WEB_DIST` points at another build folder; `DCDC_BASE=/sub/path/` at
@@ -114,3 +184,11 @@ JSON and a test pinned to its datasheet example.
   modelled; with TI's R3/C4 the model crosses near 11 kHz where TI measured 6 kHz (model power-stage gain 31 dB vs
   24.8 dB measured at 6 kHz).
 * The inductor picker's "L after derating" is an estimate from each part's 30 %-drop saturation point.
+
+## License
+
+dcdc is licensed under the [Apache License 2.0](LICENSE).
+
+Device constants, curves and example designs come from the manufacturers' public datasheets and design tools; each
+preset and library entry names its source. dcdc is a design aid, not a sign-off tool: verify every design on
+hardware.
